@@ -52,15 +52,15 @@ for _j in ROJAS:
 
 # (Local, Empate, Visita). Estimaciones con la tabla tras F29 (ver README).
 # Reemplazar por cuotas reales con cuotas_a_prob(l, e, v) cuando existan.
-PROB = {
-    "Limache vs Concepción":        (0.45, 0.27, 0.28),
-    "Huachipato vs Ñublense":       (0.44, 0.28, 0.28),
-    "Palestino vs Everton":         (0.40, 0.28, 0.32),
-    "UDC vs UC":                    (0.24, 0.25, 0.51),  # UDC ya descendió
-    "O'Higgins vs Coquimbo Unido":  (0.47, 0.27, 0.26),  # O'Higgins se salva
-    "U vs La Calera":               (0.58, 0.24, 0.18),  # U 2°, Calera pelea descenso
-    "Cobresal vs Colo Colo":        (0.30, 0.26, 0.44),  # cuota 3.79/4.10/1.76, ajustada: CC ya campeón, Cobresal en descenso
-    "La Serena vs Audax Italiano":  (0.48, 0.27, 0.25),  # Audax ya salvado
+CUOTAS = {  # Jugabet, 03-dic-2026 (1 / X / 2)
+    "Limache vs Concepción":        (2.26, 3.65, 2.83),
+    "Huachipato vs Ñublense":       (2.93, 3.50, 2.25),
+    "Palestino vs Everton":         (2.58, 3.62, 2.46),
+    "UDC vs UC":                    (4.07, 3.97, 1.74),
+    "O'Higgins vs Coquimbo Unido":  (2.12, 3.37, 3.32),
+    "U vs La Calera":               (1.92, 3.90, 3.40),
+    "Cobresal vs Colo Colo":        (2.31, 3.82, 2.65),
+    "La Serena vs Audax Italiano":  (1.70, 3.99, 4.29),
 }
 
 # Apuestas: 8 letras L/E/V en el orden de PARTIDOS. None = desconocida.
@@ -82,6 +82,9 @@ LET = "LEV"
 def cuotas_a_prob(l, e, v):
     inv = np.array([1 / l, 1 / e, 1 / v])
     return tuple(inv / inv.sum())
+
+
+PROB = {p: cuotas_a_prob(*c) for p, c in CUOTAS.items()}
 
 
 def duelo_previo(j):
