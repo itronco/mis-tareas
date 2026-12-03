@@ -50,8 +50,7 @@ ROJAS = []          # ej: ["JUANE"]
 for _j in ROJAS:
     PUNTOS[_j] -= 2
 
-# (Local, Empate, Visita). Estimaciones con la tabla tras F29 (ver README).
-# Reemplazar por cuotas reales con cuotas_a_prob(l, e, v) cuando existan.
+# Cuotas 1X2 -> probabilidades (Local, Empate, Visita) sin margen de la casa.
 CUOTAS = {  # Jugabet, 03-dic-2026 (1 / X / 2)
     "Limache vs Concepción":        (2.26, 3.65, 2.83),
     "Huachipato vs Ñublense":       (2.93, 3.50, 2.25),
