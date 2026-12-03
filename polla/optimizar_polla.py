@@ -1,23 +1,31 @@
 """
-Optimizador de la última apuesta de la polla (Fecha 30).
+Optimizador de la última apuesta de la polla (Fecha 30) para TRONCO.
 
-Idea: no se predice nada con una red neuronal. Las apuestas de todos son
-conocidas, así que el único azar está en los resultados. Se enumeran TODOS
-los resultados posibles de los 8 partidos (3^8 = 6.561) con su probabilidad,
-y para cada una de MIS 6.561 apuestas posibles se calcula exactamente:
+No hay red neuronal: las apuestas de todos son conocidas, así que el único azar
+está en los resultados. Se enumeran TODOS los resultados posibles de los 8
+partidos (3^8 = 6.561) con su probabilidad y, para cada una de MIS 6.561
+apuestas posibles, se calcula exactamente:
 
-  - P(2° solo):        termino con más puntos que todos salvo el 1°
-  - P(2° o empatado):  nadie (salvo el 1°) me supera
-  - peor caso:         mi diferencia mínima contra el mejor rival
+  - P(2°)  -> premio: 30% del pozo
+  - P(3°)  -> premio: no paga los 40.000
+  - valor esperado en pesos  (criterio principal)
+  - peor caso contra el mejor rival
+
+Empates: se resuelven con el "duelo fecha a fecha" (quién ganó más fechas
+contra el otro, incluida la F30). Si no hay historial cargado o el duelo
+queda igualado, se cuenta 50/50.
 
 Uso:  python3 optimizar_polla.py
-Edita los bloques PROB y APUESTAS más abajo.
 """
 import itertools
 import numpy as np
 
 YO = "TRONCO"
-LIDER = "VIGIL"  # 118 pts: inalcanzable (máximo de cualquiera = 109 + 8 = 117)
+LIDER = "VIGIL"  # 118: campeón matemático (máximo de cualquiera = 109 + 8 = 117)
+
+POZO = 11 * 40_000           # CONFIRMAR
+PREMIO_2 = 0.30 * POZO
+PREMIO_3 = 40_000            # el 3° no paga la cuota
 
 PARTIDOS = [
     "Limache vs Concepción",
@@ -36,24 +44,35 @@ PUNTOS = {
     "TATA": 99,
 }
 
-# Probabilidades (Local, Empate, Visita) por partido. Por defecto, la tasa
-# histórica típica del fútbol chileno. Reemplazar con cuotas sin margen:
-#   p_i = (1/cuota_i) / sum(1/cuota_j)
-PROB = {p: (0.45, 0.27, 0.28) for p in PARTIDOS}
+# Tarjeta amarilla (VIGIL, JUANE, SOLI, CANCINO, TATA): si vuelven a atrasarse
+# reciben roja y -2 puntos. Anotar aquí a quien se atrase al apostar la F30.
+ROJAS = []          # ej: ["JUANE"]
+for _j in ROJAS:
+    PUNTOS[_j] -= 2
 
-# Apuestas de cada jugador: un string de 8 letras L/E/V en el orden de PARTIDOS.
-# None = todavía no se conoce (se excluye del análisis con aviso).
+# (Local, Empate, Visita). Estimaciones con la tabla tras F29 (ver README).
+# Reemplazar por cuotas reales con cuotas_a_prob(l, e, v) cuando existan.
+PROB = {
+    "Limache vs Concepción":        (0.45, 0.27, 0.28),
+    "Huachipato vs Ñublense":       (0.44, 0.28, 0.28),
+    "Palestino vs Everton":         (0.40, 0.28, 0.32),
+    "UDC vs UC":                    (0.24, 0.25, 0.51),  # UDC ya descendió
+    "O'Higgins vs Coquimbo Unido":  (0.47, 0.27, 0.26),  # O'Higgins se salva
+    "U vs La Calera":               (0.58, 0.24, 0.18),  # U 2°, Calera pelea descenso
+    "Cobresal vs Colo Colo":        (0.30, 0.26, 0.44),  # cuota 3.79/4.10/1.76, ajustada: CC ya campeón, Cobresal en descenso
+    "La Serena vs Audax Italiano":  (0.48, 0.27, 0.25),  # Audax ya salvado
+}
+
+# Apuestas: 8 letras L/E/V en el orden de PARTIDOS. None = desconocida.
 APUESTAS = {
-    "VIGIL": None,
-    "CHUMI": None,
-    "VILA": None,
-    "JUANE": None,
-    "SOLI": None,
-    "CANCINO": None,
-    "VELASCO": None,
-    "PK": None,
-    "BRUNO": None,
-    "TATA": None,
+    "CHUMI": None, "VILA": None, "JUANE": None, "SOLI": None, "CANCINO": None,
+    "VELASCO": None, "PK": None, "BRUNO": None, "TATA": None,
+}
+
+# Puntos por fecha F1..F29 (para el duelo). Lista vacía = desconocido.
+HISTORIAL = {
+    "TRONCO": [], "CHUMI": [], "VILA": [], "JUANE": [], "SOLI": [],
+    "CANCINO": [], "VELASCO": [], "PK": [], "BRUNO": [], "TATA": [],
 }
 
 COD = {"L": 0, "E": 1, "V": 2}
@@ -65,64 +84,94 @@ def cuotas_a_prob(l, e, v):
     return tuple(inv / inv.sum())
 
 
-def main(top_n=10):
+def duelo_previo(j):
+    """fechas ganadas por mí - fechas ganadas por j (F1..F29). None si falta."""
+    a, b = HISTORIAL.get(YO, []), HISTORIAL.get(j, [])
+    if not a or not b or len(a) != len(b):
+        return None
+    a, b = np.array(a), np.array(b)
+    return int((a > b).sum() - (a < b).sum())
+
+
+def main(top_n=12, chunk=400):
     n = len(PARTIDOS)
     combos = np.array(list(itertools.product(range(3), repeat=n)), dtype=np.int8)
-
-    P = np.array([PROB[p] for p in PARTIDOS])            # n x 3
-    p_res = np.prod(P[np.arange(n), combos], axis=1)     # prob de cada resultado
+    P = np.array([PROB[p] for p in PARTIDOS])
+    assert np.allclose(P.sum(axis=1), 1), "cada fila de PROB debe sumar 1"
+    p_res = np.prod(P[np.arange(n), combos], axis=1)
 
     rivales = [j for j in PUNTOS if j not in (YO, LIDER)]
-    faltan = [j for j in rivales if APUESTAS.get(j) is None]
+    faltan = [j for j in rivales if not APUESTAS.get(j)]
     if faltan:
-        print("AVISO: sin apuesta para", ", ".join(faltan),
-              "-> se modelan como apuesta aleatoria (peor información).")
+        print("AVISO: faltan apuestas de", ", ".join(faltan),
+              "-> se asume que apuestan todo L (aproximación).")
 
-    rng = np.random.default_rng(0)
-    score_riv = []
+    hits_r, score_r, duel = [], [], []
     for j in rivales:
-        a = APUESTAS.get(j)
-        if a is None:
-            # sin dato: se promedia sobre 200 apuestas aleatorias sería caro;
-            # se usa una apuesta "favorita" (todo L) como aproximación conservadora
-            v = np.zeros(n, dtype=np.int8)
-        else:
-            a = a.strip().upper()
-            assert len(a) == n and set(a) <= set("LEV"), f"apuesta inválida {j}: {a}"
-            v = np.array([COD[c] for c in a], dtype=np.int8)
-        score_riv.append(PUNTOS[j] + (combos == v).sum(axis=1))
-    score_riv = np.array(score_riv)                      # rivales x resultados
-    mejor_rival = score_riv.max(axis=0)                  # por resultado
+        a = (APUESTAS.get(j) or "L" * n).replace(" ", "").upper()
+        assert len(a) == n and set(a) <= set("LEV"), f"apuesta inválida {j}: {a}"
+        v = np.array([COD[c] for c in a], dtype=np.int8)
+        h = (combos == v).sum(axis=1).astype(np.int16)
+        hits_r.append(h)
+        score_r.append(PUNTOS[j] + h)
+        duel.append(duelo_previo(j))
+    hits_r, score_r = np.array(hits_r), np.array(score_r)
+    sin_duelo = [j for j, d in zip(rivales, duel) if d is None]
+    if sin_duelo:
+        print("AVISO: sin historial para duelo con", ", ".join(sin_duelo),
+              "-> empates contados 50/50.")
 
-    # mi puntaje para cada (mi apuesta, resultado): 6561 x 6561
-    aciertos = np.zeros((len(combos), len(combos)), dtype=np.int8)
-    for k in range(n):
-        aciertos += combos[:, k][:, None] == combos[:, k][None, :]
-    mio = aciertos.astype(np.int16) + PUNTOS[YO]
-    diff = mio - mejor_rival.astype(np.int16)[None, :]
+    N = len(combos)
+    p2, p3, ev, peor = (np.zeros(N) for _ in range(4))
+    best_riv = score_r.max(axis=0)
+    for s in range(0, N, chunk):
+        c = combos[s:s + chunk]
+        A = np.zeros((len(c), N), dtype=np.int16)
+        for k in range(n):
+            A += c[:, k][:, None] == combos[:, k][None, :]
+        mine = A + PUNTOS[YO]
+        peor[s:s + chunk] = (mine - best_riv).min(axis=1)
+        # prob de que cada rival termine sobre mí, por (apuesta, resultado)
+        q0 = np.ones(A.shape, dtype=np.float32)   # P(nadie sobre mí)
+        q1 = np.zeros(A.shape, dtype=np.float32)  # P(exactamente uno)
+        for j in range(len(rivales)):
+            sj = score_r[j][None, :]
+            pj = (sj > mine).astype(np.float32)
+            tie = sj == mine
+            if tie.any():
+                if duel[j] is None:
+                    pt = 0.5
+                else:
+                    m = duel[j] + np.sign(A - hits_r[j][None, :])
+                    pt = np.where(m < 0, 1.0, np.where(m == 0, 0.5, 0.0))
+                pj = pj + tie * pt
+            q1 = q1 * (1 - pj) + q0 * pj
+            q0 = q0 * (1 - pj)
+        p2[s:s + chunk] = q0 @ p_res
+        p3[s:s + chunk] = q1 @ p_res
+    ev = p2 * PREMIO_2 + p3 * PREMIO_3
 
-    p_solo = (diff > 0) @ p_res
-    p_tie = (diff >= 0) @ p_res
-    peor = diff.min(axis=1)
-
-    orden = np.lexsort((peor, p_tie, p_solo))[::-1]
-    print(f"\nTop {top_n} apuestas para {YO} (orden: P 2° solo, luego P 2° o empate)")
-    print("apuesta    P(2° solo)  P(2°/empate)  peor caso")
+    orden = np.argsort(-ev)
+    print(f"\nPozo {POZO:,.0f} | 2° = {PREMIO_2:,.0f} | 3° = {PREMIO_3:,.0f}")
+    print(f"Top {top_n} apuestas para {YO} (orden: valor esperado)")
+    print("apuesta     P(2°)   P(3°)   P(2° o 3°)   valor esp.   peor caso")
     for i in orden[:top_n]:
         s = "".join(LET[x] for x in combos[i])
-        print(f"{s}   {p_solo[i]:9.1%}   {p_tie[i]:10.1%}   {peor[i]:+d}")
+        print(f"{s}   {p2[i]:6.1%}  {p3[i]:6.1%}   {p2[i]+p3[i]:8.1%}   "
+              f"{ev[i]:10,.0f}   {int(peor[i]):+d}")
 
-    best = orden[0]
+    b = orden[0]
     print("\nApuesta recomendada:")
     for k, p in enumerate(PARTIDOS):
-        print(f"  {p:30s} {LET[combos[best, k]]}")
-
-    g = np.where(peor >= 0)[0]
-    if len(g):
-        print(f"\n¡Hay {len(g)} apuestas que GARANTIZAN al menos empatar el 2°!")
-    g = np.where(peor > 0)[0]
-    if len(g):
-        print(f"¡Hay {len(g)} apuestas que GARANTIZAN el 2° solo!")
+        pr = PROB[p][combos[b, k]]
+        print(f"  {p:30s} {LET[combos[b, k]]}   (prob {pr:.0%})")
+    i2 = int(np.argmax(p2))
+    print("\nSi solo importa el 2°:", "".join(LET[x] for x in combos[i2]),
+          f"P(2°) = {p2[i2]:.1%}")
+    g = int((peor > 0).sum())
+    if g:
+        print(f"¡Hay {g} apuestas que GARANTIZAN superar a todos los rivales!")
+    return combos, p2, p3, ev
 
 
 if __name__ == "__main__":
