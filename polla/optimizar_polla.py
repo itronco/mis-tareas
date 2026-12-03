@@ -51,15 +51,16 @@ for _j in ROJAS:
     PUNTOS[_j] -= 2
 
 # Cuotas 1X2 -> probabilidades (Local, Empate, Visita) sin margen de la casa.
-CUOTAS = {  # Jugabet, 03-dic-2026 (1 / X / 2)
-    "Limache vs Concepción":        (2.26, 3.65, 2.83),
-    "Huachipato vs Ñublense":       (2.93, 3.50, 2.25),
-    "Palestino vs Everton":         (2.58, 3.62, 2.46),
-    "UDC vs UC":                    (4.07, 3.97, 1.74),
-    "O'Higgins vs Coquimbo Unido":  (2.12, 3.37, 3.32),
-    "U vs La Calera":               (1.92, 3.90, 3.40),
-    "Cobresal vs Colo Colo":        (2.31, 3.82, 2.65),
-    "La Serena vs Audax Italiano":  (1.70, 3.99, 4.29),
+# Cuotas 1 / X / 2 de cada casa (03-dic-2026): (Jugabet, Rojabet).
+CUOTAS = {
+    "Limache vs Concepción":        [(2.26, 3.65, 2.83), (2.36, 3.95, 3.00)],
+    "Huachipato vs Ñublense":       [(2.93, 3.50, 2.25), (3.10, 3.79, 2.36)],
+    "Palestino vs Everton":         [(2.58, 3.62, 2.46), (2.71, 3.90, 2.60)],
+    "UDC vs UC":                    [(4.07, 3.97, 1.74), (3.80, 4.20, 1.72)],
+    "O'Higgins vs Coquimbo Unido":  [(2.12, 3.37, 3.32), (2.14, 3.20, 3.33)],
+    "U vs La Calera":               [(1.92, 3.90, 3.40), (1.88, 4.00, 3.33)],
+    "Cobresal vs Colo Colo":        [(2.31, 3.82, 2.65), (2.20, 4.00, 2.66)],
+    "La Serena vs Audax Italiano":  [(1.70, 3.99, 4.29), (1.74, 4.50, 4.70)],
 }
 
 # Apuestas: 8 letras L/E/V en el orden de PARTIDOS. None = desconocida.
@@ -83,7 +84,9 @@ def cuotas_a_prob(l, e, v):
     return tuple(inv / inv.sum())
 
 
-PROB = {p: cuotas_a_prob(*c) for p, c in CUOTAS.items()}
+# promedio de las probabilidades sin margen de cada casa
+PROB = {p: tuple(np.mean([cuotas_a_prob(*c) for c in cs], axis=0))
+        for p, cs in CUOTAS.items()}
 
 
 def duelo_previo(j):
