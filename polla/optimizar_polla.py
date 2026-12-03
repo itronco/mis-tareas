@@ -70,9 +70,18 @@ APUESTAS = {
 }
 
 # Puntos por fecha F1..F29 (para el duelo). Lista vacía = desconocido.
-HISTORIAL = {
-    "TRONCO": [], "CHUMI": [], "VILA": [], "JUANE": [], "SOLI": [],
-    "CANCINO": [], "VELASCO": [], "PK": [], "BRUNO": [], "TATA": [],
+HISTORIAL = {  # de tabla-puntos-por-fecha-2026-12-03.xlsx
+    "CHUMI": [2, 6, 4, 5, 4, 3, 5, 8, 5, 2, 4, 4, 3, 3, 2, 5, 4, 3, 3, 2, 3, 5, 3, 1, 4, 5, 3, 3, 5],
+    "TRONCO": [2, 7, 5, 4, 4, 2, 1, 6, 4, 1, 2, 5, 2, 4, 3, 4, 5, 4, 4, 2, 3, 6, 5, 3, 2, 6, 6, 3, 4],
+    "JUANE": [1, 7, 3, 6, 3, 4, 2, 8, 5, 2, 4, 5, 4, 3, 3, 3, 4, 5, 4, 1, 2, 3, 3, 4, 2, 4, 4, 4, 5],
+    "VILA": [2, 6, 5, 4, 1, 3, 3, 6, 4, 0, 4, 5, 5, 3, 2, 4, 4, 4, 4, 2, 3, 5, 3, 3, 2, 5, 6, 4, 6],
+    "SOLI": [3, 6, 4, 5, 4, 2, 3, 7, 5, 1, 2, 5, 2, 3, 1, 4, 3, 4, 4, 2, 3, 6, 5, 3, 2, 6, 4, 3, 5],
+    "CANCINO": [2, 7, 5, 4, 3, 2, 3, 8, 5, 3, 3, 5, 3, 3, 0, 4, 4, 4, 4, 1, 2, 5, 3, 3, 4, 5, 4, 2, 5],
+    "VELASCO": [2, 5, 4, 3, 3, 3, 3, 8, 5, 2, 4, 4, 2, 3, 2, 3, 3, 4, 4, 2, 4, 3, 4, 4, 2, 4, 6, 5, 4],
+    "PK": [2, 6, 2, 5, 2, 1, 3, 7, 3, 5, 3, 5, 1, 3, 2, 2, 4, 5, 5, 2, 3, 6, 3, 4, 2, 4, 3, 4, 5],
+    "BRUNO": [2, 7, 5, 3, 3, 3, 2, 6, 3, 2, 4, 5, 2, 3, 4, 3, 2, 4, 2, 3, 3, 5, 4, 2, 2, 4, 6, 2, 5],
+    "TATA": [2, 5, 5, 5, 2, 3, 2, 8, 4, 2, 2, 4, 1, 4, 3, 2, 3, 3, 3, 3, 3, 5, 4, 3, 4, 4, 4, 2, 4],
+    "Celdas rojas: fecha con tarjeta roja o penalización (ya descontada). Celda vacía: sin resultado registrado.": [None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None],
 }
 
 COD = {"L": 0, "E": 1, "V": 2}
