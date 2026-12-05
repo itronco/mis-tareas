@@ -73,8 +73,8 @@ APUESTAS = {
     "SOLI":    "LLLVLLVL",
     "TATA":    "LVLVVEEV",
     "VILA":    "LVVVELVL",
-    "BRUNO":   "SIN",
-    "VELASCO": "SIN",
+    "BRUNO":   "LLVVLLVL",
+    "VELASCO": "LLVVELVL",
 }
 
 # Puntos por fecha F1..F29 (para el duelo). Lista vacía = desconocido.
