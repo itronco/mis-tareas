@@ -46,7 +46,7 @@ PUNTOS = {
 
 # Tarjeta amarilla (VIGIL, JUANE, SOLI, CANCINO, TATA): si vuelven a atrasarse
 # reciben roja y -2 puntos. Anotar aquí a quien se atrase al apostar la F30.
-ROJAS = []          # ej: ["JUANE"]
+ROJAS = ["CANCINO"]  # apostó tarde la F30
 for _j in ROJAS:
     PUNTOS[_j] -= 2
 
