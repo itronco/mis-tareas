@@ -64,9 +64,17 @@ CUOTAS = {
 }
 
 # Apuestas: 8 letras L/E/V en el orden de PARTIDOS. None = desconocida.
+# "SIN" = no apostó (0 puntos en la F30).  Fuente: app, 05-dic.
 APUESTAS = {
-    "CHUMI": None, "VILA": None, "JUANE": None, "SOLI": None, "CANCINO": None,
-    "VELASCO": None, "PK": None, "BRUNO": None, "TATA": None,
+    "CANCINO": "LLLVLLEL",
+    "CHUMI":   "LVEVELVL",
+    "JUANE":   "LVEVLEEL",
+    "PK":      "LVEVVLEL",
+    "SOLI":    "LLLVLLVL",
+    "TATA":    "LVLVVEEV",
+    "VILA":    "LVVVELVL",
+    "BRUNO":   "SIN",
+    "VELASCO": "SIN",
 }
 
 # Puntos por fecha F1..F29 (para el duelo). Lista vacía = desconocido.
@@ -123,9 +131,12 @@ def main(top_n=12, chunk=400):
     hits_r, score_r, duel = [], [], []
     for j in rivales:
         a = (APUESTAS.get(j) or "L" * n).replace(" ", "").upper()
-        assert len(a) == n and set(a) <= set("LEV"), f"apuesta inválida {j}: {a}"
-        v = np.array([COD[c] for c in a], dtype=np.int8)
-        h = (combos == v).sum(axis=1).astype(np.int16)
+        if a == "SIN":
+            h = np.zeros(len(combos), dtype=np.int16)
+        else:
+            assert len(a) == n and set(a) <= set("LEV"), f"apuesta inválida {j}: {a}"
+            v = np.array([COD[c] for c in a], dtype=np.int8)
+            h = (combos == v).sum(axis=1).astype(np.int16)
         hits_r.append(h)
         score_r.append(PUNTOS[j] + h)
         duel.append(duelo_previo(j))
